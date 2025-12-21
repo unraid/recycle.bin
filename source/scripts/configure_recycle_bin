@@ -26,6 +26,8 @@ $UDrecycleBinsFile	="/tmp/".RECYCLE_PLUGIN."/ud.recycle_bins";
 
 require_once(DOCROOT."/webGui/include/Wrappers.php");
 
+$fruit_smb_file = "/etc/samba/smb-fruit.conf";
+
 if (isset($argv[1])) {
 	$smb_file = $argv[1];
 	$ud_config_file = true;
@@ -47,6 +49,7 @@ if (!is_file($smb_file)) {
 
 /* If smb_file is not defined then there is nothing to configure. */
 if ($smb_file) {
+
 	/* Get the recycle bin configuration. */
 	$recycle_bin_cfg	= parse_plugin_cfg(RECYCLE_PLUGIN, true);
 
@@ -65,7 +68,15 @@ if ($smb_file) {
 
 	/* Add recycle vfs object. */
 	$vfs_objects = "recycle";
-	
+
+	/* Set vfs object. */
+	if (is_file($fruit_smb_file)) {
+		$fruit_smb_config = file_get_contents($fruit_smb_file);
+		if (preg_match('/^\s*vfs objects\s*=\s*(.*)$/mi', $fruit_smb_config, $matches)) {
+			$vfs_objects = trim($matches[1], " \t\n\r\0\x0B\"'") . ' recycle';
+		}
+	}
+
 	/* Set the directory mode. */
 	if (isset($recycle_bin_cfg['DIR_MODE']) && ($recycle_bin_cfg['DIR_MODE'])) {
 		$parms['recycle:directory_mode']	= $recycle_bin_cfg['DIR_MODE'];
@@ -149,7 +160,8 @@ if ($smb_file) {
 	/* Remove recycle bin parameters from the configuration. */
 	foreach ($smb_shares as $s) {
 		if (isset($smb_config[$s]['vfs objects'])) {
-			$smb_config[$s]['vfs objects'] = trim(str_replace(array("recycle"), "", $smb_config[$s]['vfs objects']));
+			/* Simple Replacement */
+			$smb_config[$s]['vfs objects'] = trim(str_replace(array($vfs_objects), "", $smb_config[$s]['vfs objects']));
 			if (empty($smb_config[$s]['vfs objects'])) {
 				unset($smb_config[$s]['vfs objects']);
 			}
