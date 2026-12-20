@@ -192,12 +192,14 @@ $(function() {
 	> Leaving this field blank will put all deleted files in the Recycle Bin without any path information.
 	>
 	> Hint: Use the '/' for more control of the directory structure in the Recycle Bin.
-	> For example '%m/%S' will organize the deleted files by the machine name that deleted the file and then the share name structure.
+	> For example '%S/%m' will organize the deleted files by the share name and then the machine name that deleted the file.
 	>
 	> + '%S' Samba share name (which in Unraid equals the share name), eg. Storage
 	> + '%P' User share full path, eg /mnt/user/Storage, /mnt/disk1, /mnt/disks/unassigned_device, /flash
 	> + '%u' Username of the current service, if any
-	> + '%m' Machine name of the user who deleted the file
+	> + '%m' Machine name of the user who deleted the file.  Some clients do not send a machine name, so only use '%m' at the end, eg '%S/%m'.  Starting with '%m/' can crash the Samba connection of those clients.
+	>
+	> Clients that are already connected use the new parameters after they reconnect.
 :end
 
 	_(Recycle Bin permissions)_:
