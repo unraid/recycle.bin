@@ -102,11 +102,9 @@ if ($smb_file) {
 
 	/* Adjust repository with user parameters. */
 	if ((isset($recycle_bin_cfg['PARAMETERS'])) && ($recycle_bin_cfg['PARAMETERS'])) {
-		if (str_starts_with($recycle_bin_cfg['PARAMETERS'], '%P')) {
-			$parms['recycle:repository'] .= $recycle_bin_cfg['PARAMETERS'];
-		} else {
-			$parms['recycle:repository'] .= "/".$recycle_bin_cfg['PARAMETERS'];
-		}
+		/* %P expands to an absolute path, so a slash before it makes an empty path component and Samba panics. */
+		$parameters	= preg_replace('~/{2,}~', '/', "/".trim($recycle_bin_cfg['PARAMETERS']));
+		$parms['recycle:repository'] .= str_replace('/%P', '%P', $parameters);
 	}
 
 	/* Parse the samba config file. */
