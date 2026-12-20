@@ -18,9 +18,13 @@ foreach ($live_paths as $path) {
 
 function repository($script, $parameters) {
 	global $live_paths;
-	$tmp = sys_get_temp_dir()."/recycle.bin.test.".getmypid();
+	/* Only write inside a new private directory, so nobody else can plant a symlink in it. */
+	$tmp = sys_get_temp_dir()."/recycle.bin.test.".bin2hex(random_bytes(16));
 	foreach (array("", "/webGui", "/webGui/include", "/share", "/share/.Recycle.Bin", "/recycle.bin") as $d) {
-		@mkdir($tmp.$d);
+		if (!mkdir($tmp.$d, 0700)) {
+			echo "FAIL could not create $tmp$d\n";
+			exit(1);
+		}
 	}
 	$cfg	= var_export(array("PARAMETERS" => $parameters, "INCLUDE_UD" => "no"), true);
 	$files	= array(
