@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name		"recycle.bin">
 <!ENTITY author		"Limetech">
-<!ENTITY version	"2026.12.20">
+<!ENTITY version	"2026.12.20a">
 <!ENTITY launch		"Settings/RecycleBin">
 <!ENTITY gitURL		"https://raw.githubusercontent.com/unraid/&name;/master">
 <!ENTITY pluginURL	"&gitURL;/&name;.plg">
 <!ENTITY supportURL	"https://forums.unraid.net/topic/41044-recycle-bin-vfs-recycle-for-smb-shares/">
-<!ENTITY MD5		"2001778010d19478014d02ecf0d12201">
+<!ENTITY MD5		"0160a94a4202736a4592b6f1b5179fb0">
 ]>
 
 <PLUGIN	name="&name;"
@@ -22,6 +22,10 @@
 <CHANGES>
 ##&name;
 ###&version;
+- Fix: Parameters help now recommends %S/%m. Starting with %m/ can crash Samba for clients that send no machine name; change it if you use it.
+- Note: Clients that were connected during the update need to reconnect to get the fixed %P path.
+
+###2026.12.20
 - Fix: Samba crash when deleting files with the %P Recycle Bin parameter set.
 - Fix: Settings page button layout on Unraid 7.2.
 
