@@ -7,7 +7,17 @@ $root	= dirname(__DIR__);
 $script	= file_get_contents("$root/source/scripts/configure_recycle_bin");
 $page	= file_get_contents("$root/source/RecycleBinSettings.page");
 
+/* Stop if a live path can no longer be redirected, so a test run cannot touch a server's Samba configuration. */
+$live_paths = array("/etc/samba/smb-shares.conf", "/var/run/recycle.bin.pid", '"/tmp/"', "'/usr/local/emhttp'");
+foreach ($live_paths as $path) {
+	if (strpos($script, $path) === false) {
+		echo "FAIL $path is not in configure_recycle_bin, update this test before running it\n";
+		exit(1);
+	}
+}
+
 function repository($script, $parameters) {
+	global $live_paths;
 	$tmp = sys_get_temp_dir()."/recycle.bin.test.".getmypid();
 	foreach (array("", "/webGui", "/webGui/include", "/share", "/share/.Recycle.Bin", "/recycle.bin") as $d) {
 		@mkdir($tmp.$d);
@@ -18,7 +28,7 @@ function repository($script, $parameters) {
 		"/smb.conf"						=> "[Storage]\n\tpath = $tmp/share\n",
 		"/pid"							=> "",
 		"/run.php"						=> str_replace(
-			array("/etc/samba/smb-shares.conf", "/var/run/recycle.bin.pid", '"/tmp/"', "'/usr/local/emhttp'"),
+			$live_paths,
 			array("$tmp/smb.conf", "$tmp/pid", "\"$tmp/\"", "'$tmp'"), $script));
 	foreach ($files as $name => $content) {
 		file_put_contents($tmp.$name, $content);
@@ -35,9 +45,9 @@ function repository($script, $parameters) {
 	return ($rc === 0 && isset($m[1])) ? $m[1] : null;
 }
 
-/* Expand like vfs_recycle does, including trimming slashes from both ends. */
+/* Expand like vfs_recycle does, including trimming slashes from the end. */
 function expand($repository, $machine) {
-	return trim(strtr($repository, array('%P' => '/mnt/user/Storage', '%S' => 'Storage', '%u' => 'bob', '%m' => $machine)), '/');
+	return rtrim(strtr($repository, array('%P' => '/mnt/user/Storage', '%S' => 'Storage', '%u' => 'bob', '%m' => $machine)), '/');
 }
 
 $failed = 0;
