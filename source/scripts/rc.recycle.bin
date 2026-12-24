@@ -179,6 +179,41 @@ vfs_recycle_empty()
 	logger "User: Recycle Bin has been emptied" -t"$PROG_NAME"
 }
 
+vfs_recycle_remove_aged_files()
+(
+	local browse_root=/mnt/RecycleBin
+	local link bin min_depth
+	shopt -s nullglob dotglob
+
+	for link in "$browse_root/User Shares/"* "$browse_root/Disk/"* \
+		"$browse_root/Unassigned/"* "$browse_root/Flash"; do
+		[[ -L "$link" ]] || continue
+
+		min_depth=1
+		case "${link%/*}" in
+			"$browse_root/User Shares") bin="/mnt/user/${link##*/}/.Recycle.Bin" ;;
+			"$browse_root/Disk")
+				case "${link##*/}" in
+					user|user0|disks|rootshare|RecycleBin) continue ;;
+				esac
+				bin="/mnt/${link##*/}/.Recycle.Bin"
+				;;
+			"$browse_root/Unassigned") bin="/mnt/disks/${link##*/}/.Recycle.Bin" ;;
+			"$browse_root") bin=/boot/.Recycle.Bin; min_depth=2 ;;
+		esac
+
+		# Accept only the expected browse link for each bin.
+		[[ $(readlink -- "$link") == "$bin" ]] || continue
+
+		(
+			# Anchor the walk in the real bin directory and keep every link inside it opaque.
+			cd -P -- "$bin" || exit 0
+			[[ $(pwd -P) == "$bin" ]] || exit 0
+			find -P . -ignore_readdir_race -mindepth "$min_depth" -atime "+$AGE" -delete
+		) &>/dev/null
+	done
+)
+
 vfs_recycle_remove()
 {
 	# Wait for the trashsize to not be running.
@@ -190,10 +225,7 @@ vfs_recycle_remove()
 	echo $$ > /var/run/rc.${plugin}.pid
 
 	# Remove aged files.
-	find -L /mnt/RecycleBin/User\ Shares/ -ignore_readdir_race -mindepth 2 -atime +$AGE -delete &>/dev/null
-	find -L /mnt/RecycleBin/Disk/ -ignore_readdir_race -mindepth 2 -atime +$AGE -delete &>/dev/null
-	find -L /mnt/RecycleBin/Unassigned/ -ignore_readdir_race -mindepth 2 -atime +$AGE -delete &>/dev/null
-	find -L /mnt/RecycleBin/Flash/ -ignore_readdir_race -mindepth 2 -atime +$AGE -delete &>/dev/null
+	vfs_recycle_remove_aged_files
 
 	# Remove pid file to show cron script is not running.
 	rm -f /var/run/rc.${plugin}.pid
